@@ -2,6 +2,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+#if UNITY_6000_3_OR_NEWER
+using AssetPreviewId = UnityEngine.EntityId;
+#else
+using AssetPreviewId = System.Int32;
+#endif
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -33,7 +38,7 @@ public class SimpleAssetCollectionWindow : EditorWindow
 
     private HashSet<Object> selectedObjects = new HashSet<Object>();
     private Object lastSelectedObject;
-    private HashSet<int> pendingPreviewInstanceIDs = new HashSet<int>();
+    private HashSet<AssetPreviewId> pendingPreviewInstanceIDs = new HashSet<AssetPreviewId>();
 
     private sealed class CollectionColorPopup : PopupWindowContent
     {
@@ -88,11 +93,20 @@ public class SimpleAssetCollectionWindow : EditorWindow
         CleanUpEditor();
     }
 
+    private static AssetPreviewId GetPreviewId(UnityEngine.Object asset)
+    {
+#if UNITY_6000_3_OR_NEWER
+        return asset.GetEntityId();
+#else
+        return asset.GetInstanceID();
+#endif
+    }
+
     private void OnEditorUpdate()
     {
         if (pendingPreviewInstanceIDs.Count > 0)
         {
-            List<int> completed = new List<int>();
+            List<AssetPreviewId> completed = new List<AssetPreviewId>();
             foreach (var id in pendingPreviewInstanceIDs)
             {
                 if (!AssetPreview.IsLoadingAssetPreview(id)) completed.Add(id);
@@ -548,9 +562,9 @@ public class SimpleAssetCollectionWindow : EditorWindow
 
         Image previewImage = new Image { style = { width = iconSize, height = iconSize } };
         Texture2D texture = AssetPreview.GetAssetPreview(obj) ?? AssetPreview.GetMiniThumbnail(obj);
-        if (AssetPreview.IsLoadingAssetPreview(obj.GetInstanceID()))
+        if (AssetPreview.IsLoadingAssetPreview(GetPreviewId(obj)))
         {
-            pendingPreviewInstanceIDs.Add(obj.GetInstanceID());
+            pendingPreviewInstanceIDs.Add(GetPreviewId(obj));
         }
         previewImage.image = texture;
         itemCard.Add(previewImage);
